@@ -1,0 +1,31 @@
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # บีบอัด HTML/CSS/JS ก่อนขึ้นเว็บ ให้โค้ดบนเว็บอ่านและก๊อปไปแก้ต่อได้ยาก
+      - name: Build (minify)
+        run: |
+          mkdir -p dist
+          npx --yes html-minifier-terser@7 index.html -o dist/index.html \
+            --collapse-whitespace --remove-comments --minify-css true \
+            --minify-js '{"compress":true,"mangle":true}'
+
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_WANG_MAI_JA }}
+          projectId: wang-mai-ja
+          channelId: live
