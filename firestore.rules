@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // คนที่มีลิงก์แก๊ง (?g=รหัส) อ่าน/เขียนรายชื่อในแก๊งนั้นได้
+    // แต่ "ไล่ดูรายชื่อแก๊งทั้งหมด" ไม่ได้ และลบข้อมูลไม่ได้
+    match /groups/{gid}/people/{pid} {
+      allow read: if gid.matches('^[a-z0-9]{8,32}$');
+
+      allow create, update: if gid.matches('^[a-z0-9]{8,32}$')
+        && pid.matches('^[a-z0-9]{8,32}$')
+        && validPerson(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // ที่เหลือปิดทั้งหมด
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function validPerson(d) {
+      return d.keys().hasOnly(['name', 'days', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 20
+        && d.days is map && d.days.size() <= 400
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+  }
+}
